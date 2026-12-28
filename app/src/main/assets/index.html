@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chat Relationship Calculator</title>
+<link rel="icon" href="icon.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+.card{width:min(100%,560px);height:100dvh;margin:auto;background:#ece5dd;
+background-image:radial-gradient(#0001 1px,transparent 1px);background-size:22px 22px;
+padding:0 14px 28px;overflow-y:auto;text-align:center;scrollbar-width:none}
+.card::-webkit-scrollbar{display:none}
+.header{position:sticky;top:0;z-index:20;margin:0 -14px;padding:12px 14px;
+padding-top:calc(12px + env(safe-area-inset-top));background:#075e54;color:#fff;
+display:flex;align-items:center;gap:8px;text-align:left;box-shadow:0 2px 8px #0005}
+.header button{width:auto;margin:0;padding:8px 10px;min-height:40px;background:#ffffff22}
+.avatar{width:44px;height:44px;border-radius:50%;background:#000;border:2px solid #25d366;
+display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+.avatar.small{width:38px;height:38px;background:#128c7e;color:#fff;font-weight:900}
+.heart{font-size:54px;margin-top:16px;animation:beat 1s infinite}
+@keyframes beat{50%{transform:scale(1.15)}}
+h1{color:#075e54;font-size:32px;margin:8px 0}h2{color:#075e54;margin:22px 0 8px}
+p{line-height:1.6}
+button{width:100%;min-height:52px;padding:14px;margin-top:14px;border:0;border-radius:50px;
+background:#25d366;color:#fff;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 2px 6px #0004}
+.dark{background:#111b21}.purple{background:#7c4dff}.orange{background:#ff9100}
+#waBtn{background:#075e54;font-size:19px;padding:18px}
+.upload{display:block;padding:24px;border:3px dashed #128c7e;border-radius:16px;margin-top:18px;
+background:#dcf8c6;color:#075e54;font-weight:1000;font-size:20px;cursor:pointer;transition:.3s}
+input[type=file]{display:none}
+textarea,select,input[type=text]{width:100%;margin-top:12px;padding:14px 18px;border:1px solid #ccc;
+border-radius:24px;font-size:16px;background:#fff;outline:none}
+textarea{height:90px;resize:none;border-radius:18px}
+#loading,#result{display:none}
+.spinner{width:72px;height:72px;margin:24px auto;border:8px solid #128c7e33;
+border-top-color:#128c7e;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:14px;background:#ccc;border-radius:20px;overflow:hidden}
+#fill{height:100%;width:0;background:#25d366;transition:.3s}
+#shareCard{background:#fff;border-radius:18px;padding:18px;margin-top:14px;box-shadow:0 2px 10px #0003}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.loveBox{background:linear-gradient(135deg,#ff416c,#ff7eb3);color:#fff;border-radius:18px;padding:18px}
+.hateBox{background:linear-gradient(135deg,#111,#b71c1c);color:#fff;border-radius:18px;padding:18px}
+.big{font-size:48px;font-weight:1000}
+.battle{height:24px;background:#b71c1c;border-radius:20px;overflow:hidden;margin-top:14px}
+#loveBattle{height:100%;background:linear-gradient(90deg,#25d366,#ffea00)}
+.box{background:#e7f6ec;border:1px solid #25d366;color:#075e54;border-radius:14px;
+padding:15px;margin-top:14px;text-align:left;line-height:1.6}
+#finalResult{background:linear-gradient(135deg,#075e54,#128c7e);color:#fff;border:0}
+.level{background:#fff3cd;color:#664d03;border-radius:14px;padding:15px;margin-top:14px;font-weight:900}
+.quote{background:#f0f2f5;border-left:5px solid #25d366;border-radius:12px;padding:15px;margin-top:14px;text-align:left;font-style:italic}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{background:#f0f2f5;border-radius:14px;padding:14px}.stat b{font-size:23px;display:block}
+.person,.flag{background:#f0f2f5;border-radius:14px;padding:15px;margin-top:12px;text-align:left;line-height:1.7}
+.meter{height:11px;background:#ddd;border-radius:12px;overflow:hidden;margin:5px 0 10px}
+.meter div{height:100%}.loveMeter{background:#25d366}.hateMeter{background:#d32f2f}
+.chip{display:inline-block;background:#dcf8c6;color:#075e54;font-weight:900;padding:6px 12px;border-radius:30px;margin:3px}
+.chip.hate{background:#ffebee;color:#b71c1c}
+.badge{display:inline-block;background:#ffea00;font-weight:1000;padding:8px 12px;border-radius:30px;margin:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 5px;border-bottom:1px solid #ddd;text-align:left}
+.bubbleRow{display:flex;margin:7px 0;text-align:left}.bubbleRow.me{justify-content:flex-end}
+.bubble{max-width:85%;padding:8px 11px;background:#fff;border-radius:0 10px 10px 10px;box-shadow:0 1px 2px #0003;overflow-wrap:anywhere}
+.bubbleRow.me .bubble{background:#dcf8c6;border-radius:10px 0 10px 10px}
+.bubble b{color:#128c7e;font-size:12px}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:50;align-items:center;justify-content:center;padding:12px}
+.modalBox{width:min(100%,460px);max-height:92dvh;overflow-y:auto;background:#fff;border-radius:22px;padding:22px;text-align:center}
+.modalBox.left{text-align:left;line-height:1.65}
+#posterPreview{width:100%;max-height:65dvh;object-fit:contain;border-radius:16px}
+.themeRow{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.theme{width:44px;height:44px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 1px 5px #0005}
+.sticky{position:sticky;bottom:0;background:#075e54;padding:10px;display:flex;gap:8px;margin:16px -14px -28px}
+.sticky button{margin:0}
+.typeBtn{width:auto;display:inline-flex;min-height:40px;padding:8px 11px;margin:4px;font-size:13px;background:#128c7e}
+.historyItem{background:#fff;border-radius:12px;padding:12px;margin-top:10px;text-align:left}
+.personHead{display:flex;align-items:center;gap:10px}
+.fall{position:fixed;top:-40px;z-index:5;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110dvh) rotate(360deg);opacity:0}}
+body.darkMode .card{background:#0b141a;color:#e9edef}
+body.darkMode #shareCard,body.darkMode .modalBox,body.darkMode .historyItem{background:#1f2c34;color:#e9edef}
+body.darkMode .flag,body.darkMode .person,body.darkMode .stat,body.darkMode .quote{background:#111b21;color:#e9edef}
+body.darkMode h1,body.darkMode h2{color:#25d366}
+</style></head><body>
+
+<div class="card" id="form">
+<div class="header"><div class="avatar">💬</div>
+<div style="flex:1"><b>Chat Analyzer</b><br><small id="onlineStatus" style="color:#b9f6ca">online</small></div>
+<button class="soundBtn" onclick="toggleSound()">🔊</button>
+<button onclick="enableNotifications()">🔔</button>
+<button onclick="toggleDark()">🌙</button>
+<button onclick="openModal('menuModal')">☰</button></div>
+
+<div class="heart">❤️🤝💼🏠</div>
+<h1>Chat Relationship Calculator</h1>
+<p>Simple: export WhatsApp chat, then add the file.</p>
+
+<button id="waBtn" onclick="openWhatsApp()">💬 STEP 1: Open WhatsApp</button>
+<p><small>Open chat → ⋮ → More → Export chat → Without media<br>
+Tap <b>Save to Files / Downloads</b>, then come back here</small></p>
+
+<label class="upload" id="addFileBtn" for="file">📄 STEP 2: Add Text File
+<div style="font-size:14px;font-weight:400">
+Tap the WhatsApp file you just saved<br>
+It will be first in Recent / Downloads • TXT or ZIP</div>
+<div id="fileName" style="font-size:14px">No file selected</div></label>
+<input id="file" type="file" accept=".txt,.zip,text/plain,application/zip">
+
+<p>— OR paste chat —</p>
+<textarea id="paste" placeholder="Paste messages..."></textarea>
+<select id="manualType">
+<option value="auto">🤖 Auto Detect</option>
+<option value="couple">❤️ Couple</option><option value="friend">🤝 Friend</option>
+<option value="family">🏠 Family</option><option value="business">💼 Business</option>
+<option value="work">🏢 Work</option><option value="customer">🛒 Customer / Seller</option>
+</select>
+<button onclick="start()">🔍 Analyze Chat</button>
+<button class="purple" onclick="demoChat()">▶ Try Demo</button>
+<div id="historyBox"></div>
+<button class="dark" onclick="localStorage.removeItem('history');renderHistory()">🗑 Clear History</button>
+<button onclick="openModal('privacyModal')">🔒 Privacy Policy</button>
+<button onclick="openModal('termsModal')">📜 Terms of Use</button>
+<p><small>🔒 Chat analyzed on your phone only</small><br>Made by Roy</p>
+</div>
+
+<div class="card" id="loading">
+<div class="header"><div class="avatar">🔍</div>
+<div style="flex:1"><b>Analyzing</b><br><small style="color:#b9f6ca">typing...</small></div>
+<button class="soundBtn" onclick="toggleSound()">🔊</button></div>
+<div class="heart">💓</div><h1>Analyzing...</h1><div class="spinner"></div>
+<p>● ● ●</p><p id="loadText"></p>
+<div class="bar"><div id="fill"></div></div><p><b id="loadPercent">0%</b></p>
+</div>
+
+<div class="card" id="result">
+<div class="header"><div class="avatar" id="headAvatar">🥰</div>
+<div style="flex:1"><b id="headNames">Result</b><br><small id="headSub" style="color:#b9f6ca">online</small></div>
+<button class="soundBtn" onclick="toggleSound()">🔊</button>
+<button onclick="toggleDark()">🌙</button>
+<button onclick="openModal('menuModal')">☰</button></div>
+
+<div id="shareCard">
+<div class="heart" id="resultEmoji"></div>
+<h1 id="names"></h1><h2 id="resultTitle"></h2><p id="verdict"></p>
+<div class="box" id="relationBox"></div>
+<div class="vs">
+<div class="loveBox"><span id="loveLabel"></span><div class="big" id="lovePercent">~0%</div></div>
+<div class="hateBox"><span id="hateLabel"></span><div class="big" id="hatePercent">~0%</div></div>
+</div>
+<div class="battle"><div id="loveBattle"></div></div><p id="battleText"></p>
+<div class="box" id="finalResult"></div>
+<div class="level" id="levelBox"></div>
+<div class="quote" id="quoteBox"></div>
+<div class="box"><b>📊 Evidence: <span id="accuracy"></span></b><div id="accuracyText"></div></div>
+<h2>🧾 Evidence Table</h2><div class="flag" id="evidenceTable"></div>
+<div class="grid" id="statsGrid"></div>
+<h2>🏆 Achievements</h2><div id="badges"></div>
+<h2>👥 Each Person</h2><div id="people"></div>
+<div class="flag" id="flags"></div>
+<h2>🕐 Habits</h2><div class="flag" id="habits"></div>
+<h2>💬 Chat Preview</h2><div class="flag" id="chatPreview"></div>
+<h2>❤️ Top Good Words</h2><div id="topLove"></div>
+<h2>⚠️ Top Bad Words</h2><div id="topHate"></div>
+<h2>😀 Top Emojis</h2><div id="topEmoji"></div>
+<h2>🔤 Most Used Words</h2><div id="topWords"></div>
+<div class="flag" id="advice"></div>
+<div class="flag" id="extra"></div>
+<p><b>Made by Roy</b></p>
+</div>
+
+<h3>🎨 Poster Theme</h3>
+<div class="themeRow">
+<div class="theme" style="background:linear-gradient(135deg,#075e54,#ff416c)" onclick="setTheme(0)"></div>
+<div class="theme" style="background:linear-gradient(135deg,#7c4dff,#00b0ff)" onclick="setTheme(1)"></div>
+<div class="theme" style="background:linear-gradient(135deg,#111,#ff1744)" onclick="setTheme(2)"></div>
+<div class="theme" style="background:linear-gradient(135deg,#ff9100,#ffea00)" onclick="setTheme(3)"></div>
+<div class="theme" style="background:linear-gradient(135deg,#00c853,#64dd17)" onclick="setTheme(4)"></div>
+</div>
+<select id="posterSize"><option value="status">Status 1080×1350</option>
+<option value="square">Square 1080×1080</option><option value="story">Story 1080×1920</option></select>
+<input type="text" id="customNames" placeholder="Custom poster names">
+<button class="orange" onclick="previewPoster()">🖼️ Preview Poster</button>
+<button onclick="downloadResultImage()">⬇ Download Image</button>
+<button onclick="shareResultText()">💬 Share Text</button>
+<div class="sticky">
+<button onclick="shareResultImage()">📤 Share Image</button>
+<button onclick="again()" style="background:#fff;color:#075e54">↩ New Chat</button>
+</div>
+</div>
+
+<div class="modal" id="posterModal"><div class="modalBox">
+<h2>🖼️ Poster</h2><img id="posterPreview">
+<button onclick="closeModal('posterModal');shareResultImage()">📤 Share</button>
+<button onclick="closeModal('posterModal');downloadResultImage()">⬇ Download</button>
+<button class="dark" onclick="closeModal('posterModal')">Close</button>
+</div></div>
+
+<div class="modal" id="menuModal"><div class="modalBox">
+<h2>👨‍💻 Menu</h2><p>Made by Roy</p>
+<button onclick="toggleSound()">🔊 Sound On/Off</button>
+<button onclick="enableNotifications()">🔔 Notifications</button>
+<button onclick="toggleDark()">🌙 Dark / Light</button>
+<button onclick="shareApp()">↗ Share App</button>
+<button onclick="closeModal('menuModal');openModal('privacyModal')">🔒 Privacy Policy</button>
+<button onclick="closeModal('menuModal');openModal('termsModal')">📜 Terms of Use</button>
+<button onclick="clearData()">⚠️ Clear All Data</button>
+<h3>Report to Developer</h3>
+<select id="reportType"><option>Bug</option><option>Upload problem</option>
+<option>Wrong relationship</option><option>Wrong advice</option><option>New feature</option></select>
+<input type="text" id="reportName" placeholder="Your name">
+<textarea id="reportText" placeholder="Write report..."></textarea>
+<button onclick="sendReport()">Send Report to Roy on WhatsApp</button>
+<button class="dark" onclick="closeModal('menuModal')">Close</button>
+</div></div>
+
+<div class="modal" id="privacyModal"><div class="modalBox left">
+<h2>🔒 Privacy Policy</h2>
+<p><small>Last updated: December 28, 2026 • Developer: Roy</small></p>
+<p><b>Chat files:</b> Analysis is done on your phone.
+Chat file, messages, names and results are not uploaded,
+sold or shared by the developer.</p>
+<p><b>Information collected:</b> No account. We do not collect
+name, phone number, contacts, location, photos or chats.</p>
+<p><b>Storage:</b> Settings and recent history stay on your phone.
+Clear them with Clear History or Clear All Data.</p>
+<p><b>Permissions:</b> Only the file you select. Notifications optional.</p>
+<p><b>Sharing:</b> Only when you tap Share or Send Report.</p>
+<p><b>Accuracy:</b> Percentages are estimates, not professional advice.</p>
+<p>Contact: <a href="https://wa.me/254701235089">Roy on WhatsApp</a></p>
+<button onclick="closeModal('privacyModal')">I Understand</button>
+</div></div>
+
+<div class="modal" id="termsModal"><div class="modalBox left">
+<h2>📜 Terms of Use</h2>
+<p><small>Last updated: December 28, 2026 • Developer: Roy</small></p>
+<p>By using Chat Analyzer, you agree to these Terms.</p>
+<p><b>Your chats:</b> Only analyze chats you have permission to use.
+Do not harass, threaten or embarrass anyone with results.</p>
+<p><b>Estimates:</b> Percentages can be wrong. Entertainment and
+communication insight only, not professional advice.</p>
+<p><b>Sharing:</b> You are responsible for what you share.</p>
+<p><b>Prohibited:</b> Stalking, blackmail, fraud, impersonation
+or illegal activity.</p>
+<p><b>No warranty:</b> App is provided as-is.</p>
+<p>Contact: <a href="https://wa.me/254701235089">Roy on WhatsApp</a></p>
+<button onclick="localStorage.termsAccepted='1';closeModal('termsModal')">I Agree</button>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id),DEV="254701235089";
+let chatText="",shareText="",posterData=null,lastChatText="",lastKey="",wentToWhatsApp=false;
+const themes=[["#075e54","#ff416c"],["#311b92","#00b0ff"],["#000","#ff1744"],["#e65100","#ffea00"],["#004d40","#64dd17"]];
+const UI={
+couple:{emoji:"🥰",fall:["❤️","💖","🥰"],title:"Love vs Hatred",love:"❤️ LOVE",hate:"💔 HATRED",good:"Love",bad:"Hatred",level:"Couple Level",quote:"Mapenzi ni uvumilivu, heshima na kucheka pamoja."},
+friend:{emoji:"🤝😂",fall:["🤝","😂","🔥"],title:"Friendship vs Drama",love:"🤝 CLOSENESS",hate:"🎭 DRAMA",good:"Closeness",bad:"Drama",level:"Friendship Level",quote:"Rafiki wa kweli hucheka nawe na hukaa wakati mgumu."},
+family:{emoji:"🏠❤️",fall:["🏠","❤️","🙏"],title:"Family Care vs Conflict",love:"🏠 CARE",hate:"⚡ CONFLICT",good:"Care",bad:"Conflict",level:"Family Bond",quote:"Familia ni nguvu, heshima na kusameheana."},
+business:{emoji:"💼🤝",fall:["💼","🤝","💰"],title:"Business Trust vs Risk",love:"🤝 TRUST",hate:"⚠️ RISK",good:"Trust",bad:"Risk",level:"Business Trust",quote:"Biashara ni uaminifu na makubaliano wazi."},
+work:{emoji:"🏢📋",fall:["🏢","📋","✅"],title:"Teamwork vs Stress",love:"🤝 TEAMWORK",hate:"😤 STRESS",good:"Teamwork",bad:"Stress",level:"Teamwork Level",quote:"Kazi nzuri ni mawasiliano wazi."},
+customer:{emoji:"🛒💰",fall:["🛒","💰","⭐"],title:"Customer Trust vs Complaints",love:"⭐ TRUST",hate:"😡 COMPLAINTS",good:"Trust",bad:"Complaints",level:"Customer Trust",quote:"Mteja akifurahi, biashara hukua."}};
+let currentUI=UI.couple,soundOn=localStorage.sound!="off",audioCtx=null;
+
+function openWhatsApp(){wentToWhatsApp=true;localStorage.wentToWhatsApp="1";
+location.href="intent://send#Intent;scheme=whatsapp;package=com.whatsapp;end";
+setTimeout(()=>showToast("Export chat, Save to Files, then come back"),1500)}
+document.addEventListener("visibilitychange",()=>{
+if(document.visibilityState=="visible"&&(wentToWhatsApp||localStorage.wentToWhatsApp=="1")){
+localStorage.removeItem("wentToWhatsApp");wentToWhatsApp=false;
+let b=$("addFileBtn");b.scrollIntoView({behavior:"smooth",block:"center"});
+b.style.outline="5px solid #ffea00";b.style.transform="scale(1.03)";
+showToast("✅ Now tap STEP 2: Add Text File");playSound("upload");
+setTimeout(()=>{b.style.outline="";b.style.transform=""},4000)}});
+
+function updateSoundBtn(){document.querySelectorAll(".soundBtn").forEach(b=>b.textContent=soundOn?"🔊":"🔇")}
+function toggleSound(){soundOn=!soundOn;localStorage.sound=soundOn?"on":"off";updateSoundBtn();if(soundOn)playSound("click")}
+function tone(f,t=0){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;
+g.gain.setValueAtTime(.13,audioCtx.currentTime+t);
+g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+t+.18);
+o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+t);o.stop(audioCtx.currentTime+t+.18)}catch(e){}}
+function playSound(n){if(navigator.vibrate)navigator.vibrate(n=="error"?[80,50,80]:30);
+({click:[[600,0]],upload:[[523,0],[659,.12],[784,.24]],error:[[220,0]],typing:[[900,0]],
+couple:[[523,0],[659,.18],[784,.36]],friend:[[500,0],[700,.1],[900,.3]],
+family:[[392,0],[523,.25],[659,.5]],business:[[880,0],[1568,.2]],
+work:[[659,0],[880,.3]],customer:[[988,0],[1568,.2]]}[n]||[[600,0]]).forEach(([f,t])=>tone(f,t))}
+document.addEventListener("click",e=>{let b=e.target.closest("button");
+if(b&&!b.classList.contains("soundBtn"))playSound("click")});
+function showToast(t){let x=document.createElement("div");x.textContent=t;
+x.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111b21;color:#fff;padding:13px 18px;border-radius:30px;z-index:99;max-width:92vw;text-align:center";
+document.body.appendChild(x);setTimeout(()=>x.remove(),3500)}
+async function enableNotifications(){if(!("Notification" in window))return alert("Not supported");
+let p=await Notification.requestPermission();
+showToast(p=="granted"?"🔔 Notifications ON":"Allow notifications in settings")}
+function notify(t,b){showToast(t+" "+b)}
+function toggleDark(){document.body.classList.toggle("darkMode");
+localStorage.dark=document.body.classList.contains("darkMode")}
+if(localStorage.dark=="true")document.body.classList.add("darkMode");
+function openModal(id){$(id).style.display="flex"}
+function closeModal(id){$(id).style.display="none"}
+document.querySelectorAll(".modal").forEach(m=>m.onclick=e=>{if(e.target==m)m.style.display="none"});
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setTheme(i){localStorage.theme=i;$("shareCard").style.border="3px solid "+themes[i][1]}
+function recalculateAs(t){$("manualType").value=t;localStorage["type_"+(posterData?.names||"")]=t;analyze(lastChatText)}
+
+async function readFile(f){if(f.name.toLowerCase().endsWith(".zip")){
+if(typeof JSZip=="undefined")throw Error("ZIP needs internet, add TXT file");
+let z=await JSZip.loadAsync(f),t=Object.values(z.files).find(x=>x.name.toLowerCase().endsWith(".txt"));
+if(!t)throw Error("No .txt inside ZIP");return t.async("string")}return f.text()}
+$("file").onchange=async e=>{let f=e.target.files[0];e.target.value="";if(!f)return;
+try{chatText=await readFile(f);if(chatText.length<50)throw Error("File too short");
+$("fileName").textContent="✅ Ready: "+f.name;playSound("upload");start()}
+catch(err){playSound("error");alert(err.message)}};
+
+function demoChat(){let n=["Roy","Shiko"],
+m=["Good morning babe ❤️ asante","I love you 😘","My mum said hi","Haha 😂",
+"Who is she? why online 👀","Sorry pole","Nakupenda ❤️","You always ignore me",
+"Good night my love","Beautiful asante","I hate waiting 😡","Forever 💍"],l=[];
+for(let i=119;i>=0;i--){let d=new Date(Date.now()-i*864e5);
+l.push(`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}, ${8+i%14}:0${i%10} - ${n[i%2]}: ${m[i%m.length]}`)}
+chatText=l.join("\n");start()}
+async function shareApp(){navigator.share?await navigator.share({text:"Chat Relationship Calculator"}).catch(()=>{}):alert("Chat Relationship Calculator")}
+function clearData(){localStorage.clear();chatText="";renderHistory();alert("Cleared")}
+function sendReport(){if(!$("reportText").value.trim())return alert("Write report first");
+open("https://wa.me/"+DEV+"?text="+encodeURIComponent("REPORT\n"+$("reportType").value+"\n"+$("reportName").value+"\n"+$("reportText").value))}
+function renderHistory(){let h=[];try{h=JSON.parse(localStorage.history||"[]")}catch(e){}
+$("historyBox").innerHTML=h.length?"<h3>🕘 Recent</h3>"+h.slice(0,3).map(x=>
+`<div class="historyItem"><b>${esc(x.names)}</b><br>${esc(x.relation)} ~${x.love}% vs ~${x.hate}%</div>`).join(""):""}
+
+async function makeImage(){if(!posterData)throw Error("Calculate first");
+let d={...posterData};if($("customNames").value.trim())d.names=$("customNames").value.trim();
+let H=$("posterSize").value=="square"?1080:$("posterSize").value=="story"?1920:1350;
+let c=document.createElement("canvas");c.width=1080;c.height=H;let x=c.getContext("2d");
+let t=themes[+localStorage.theme||0],g=x.createLinearGradient(0,0,1080,H);
+g.addColorStop(0,t[0]);g.addColorStop(1,t[1]);x.fillStyle=g;x.fillRect(0,0,1080,H);
+let sy=H/1350,text=(s,y,z,col="#fff")=>{x.fillStyle=col;x.textAlign="center";
+x.font=`900 ${z}px Arial`;x.fillText(s,540,y*sy,980)};
+text(d.emoji,150,100);text(d.title,240,58);text(d.names.slice(0,42),310,44);
+text(d.relation,365,36,"#ffea00");
+x.fillStyle="#ff416c";x.fillRect(60,400*sy,450,270*sy);
+x.fillStyle="rgba(0,0,0,.85)";x.fillRect(570,400*sy,450,270*sy);
+x.fillStyle="#fff";x.font="900 36px Arial";x.textAlign="center";
+x.fillText(d.loveLabel,285,475*sy);x.fillText(d.hateLabel,795,475*sy);
+x.font="900 104px Arial";x.fillText("~"+d.love+"%",285,600*sy);x.fillText("~"+d.hate+"%",795,600*sy);
+text("🏁 FINAL RESULT",770,42,"#ffea00");
+text(`${d.good} ${d.love}% vs ${d.bad} ${d.hate}%`,825,38);
+text(d.diagnosis.slice(0,42),880,34,"#ffea00");
+d.stats.forEach((s,i)=>{let a=60+(i%3)*330,b=(930+Math.floor(i/3)*145)*sy;
+x.fillStyle="rgba(0,0,0,.4)";x.fillRect(a,b,300,120*sy);x.fillStyle="#fff";
+x.font="900 48px Arial";x.fillText(s[0],a+150,b+58*sy);
+x.font="bold 27px Arial";x.fillText(s[1],a+150,b+98*sy)});
+text("Most positive: "+d.lover.slice(0,30),1260,34);text("Made by Roy",1320,30);
+return new Promise(r=>c.toBlob(r,"image/png"))}
+async function previewPoster(){try{$("posterPreview").src=URL.createObjectURL(await makeImage());openModal("posterModal")}catch(e){alert(e.message)}}
+function dl(b){let a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="chat-result.png";a.click()}
+async function shareResultImage(){try{let b=await makeImage(),f=new File([b],"chat-result.png",{type:"image/png"});
+if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({text:shareText,files:[f]});else dl(b)}
+catch(e){if(e.name!="AbortError")alert(e.message)}}
+async function downloadResultImage(){try{dl(await makeImage())}catch(e){alert(e.message)}}
+async function shareResultText(){navigator.share?await navigator.share({text:shareText}).catch(()=>{}):alert(shareText)}
+
+const romantic=["i love you","love you","nakupenda","miss you","my love","mpenzi","darling","beautiful","honey","forever","babe","baby","love"];
+const hatred=["i hate you","hate you","nakuchukia","leave me alone","break up","tuachane","shut up","go away","cheater","stupid","idiot","mjinga","useless","liar","hate","nyamaza"];
+const lists={
+jealous:["who is she","who is he","jealous","wivu","why were you online","ulikuwa online","mbona hunijibu"],
+sorry:["sorry","pole","samahani","nisamehe"],
+appreciation:["thank you","asante","hongera","poa sana"],
+support:["niko hapa","usijali","uko sawa","are you okay","nakuelewa","nikusaidie"],
+plans:["tuende","lets go","plan","tukutane","kesho","weekend","party","movie"],
+care:["umekula","have you eaten","uko aje","how are you","take care","dawa","hospital"],
+respect:["asante","thank you","tafadhali","please","samahani","sorry","hongera"],
+payment:["mpesa","lipa","payment","paid","nimelipa","till","paybill","tuma pesa"],
+delivery:["delivery","deliver","imetumwa","imefika","arrived","parcel","rider"],
+agreement:["agreed","tumekubaliana","deal","confirm","confirmed","contract"],
+delay:["delay","imechelewa","late","waiting","nasubiri","hujatuma","not yet"],
+task:["task","kazi","report","assignment","project","meeting","deadline","submit"],
+done:["done","nimemaliza","finished","submitted","nimetuma","complete","ready"],
+price:["bei","price","ngapi","how much","discount","offer","last price"],
+complaint:["complaint","sijaridhika","not happy","refund","rudisha pesa","broken","imeharibika"]};
+function normalize(s){return s.toLowerCase().replace(/[^a-z0-9' ]/g," ").replace(/\s+/g," ").trim()}
+function countWords(norm,arr){let n=0,hits={};arr.forEach(w=>{
+let c=norm.split(" "+w+" ").length-1;if(c){n+=c;hits[w]=c}});return{n,hits}}
+function start(){let text=chatText||$("paste").value.trim();
+if(text.length<50){playSound("error");return alert("Step 2: Add Text File first")}
+$("form").style.display="none";$("result").style.display="none";$("loading").style.display="block";
+let steps=["Reading messages...","Checking...","Reply time...","Checking again...","Almost done..."],p=0;
+let tick=setInterval(()=>playSound("typing"),700);
+let t=setInterval(()=>{p+=15;if(p>=100){p=100;clearInterval(t);clearInterval(tick);
+setTimeout(()=>analyze(text),400)}
+$("fill").style.width=p+"%";$("loadPercent").textContent=p+"%";
+$("loadText").textContent=steps[Math.min(4,Math.floor(p/22))]},220)}
+function parseDate(d,time){let p=d.split(/[\/.-]/).map(Number),y=p[2]<100?2000+p[2]:p[2],
+day=p[0],mo=p[1]-1;if(mo>11){mo=p[0]-1;day=p[1]}
+let tm=time.match(/(\d+):(\d+)\s*(am|pm)?/i);if(!tm)return new Date(NaN);
+let h=+tm[1];if(tm[3]=="pm"&&h<12)h+=12;if(tm[3]=="am"&&h==12)h=0;
+return new Date(y,mo,day,h,+tm[2])}
+function median(a){return a.length?[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)]:null}
+function fmt(m){return m==null?"—":m<60?Math.round(m)+" min":m<1440?(m/60).toFixed(1)+" hrs":(m/1440).toFixed(1)+" days"}
+
+function analyze(text){lastChatText=text;
+let people={},messages=[],total=0,parsed=0,dates=new Set(),hours=Array(24).fill(0),
+weekdays=Array(7).fill(0),loveWords={},hateWords={},emojiCounts={},wordCounts={};
+let T={romantic:0,hatred:0,hearts:0,angry:0,laugh:0,media:0,morning:0,night:0,questions:0,words:0};
+Object.keys(lists).forEach(k=>T[k]=0);
+let sender=null,first=null,last=null;
+let regex=/^\[?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})[,\]]?\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:\]|-)\s*([^:]{1,50}):\s?([\s\S]*)$/i;
+for(let raw of text.split(/\r?\n/)){let line=raw.trim();if(!line)continue;
+let m=line.match(regex),msg=line,isNew=false,dt=null;
+if(m){isNew=true;parsed++;total++;dates.add(m[1]);sender=m[3].trim();msg=m[4];
+dt=parseDate(m[1],m[2]);if(!isNaN(dt)){hours[dt.getHours()]++;weekdays[dt.getDay()]}}
+else if(!sender){sender="Unknown";total++}
+if(!msg||/end-to-end|message was deleted/i.test(msg))continue;
+if(!people[sender]){people[sender]={name:sender,msgs:0,romantic:0,hatred:0,hearts:0,angry:0,laugh:0,questions:0};
+Object.keys(lists).forEach(k=>people[sender][k]=0)}
+let p=people[sender];if(isNew)p.msgs++;
+let norm=" "+normalize(msg)+" ";messages.push({sender,msg,norm,time:dt});
+if(!first)first=msg;last=msg;
+normalize(msg).split(" ").filter(w=>w.length>2).forEach(w=>{wordCounts[w]=(wordCounts[w]||0)+1;T.words++});
+(msg.match(/[\u{1F300}-\u{1FAFF}]/gu)||[]).forEach(e=>emojiCounts[e]=(emojiCounts[e]||0)+1);
+if(/media omitted|image omitted|video omitted|audio omitted/i.test(msg)){T.media++;continue}
+let joke=msg.includes("😂")||msg.includes("🤣");
+let r=countWords(norm,romantic);p.romantic+=r.n;T.romantic+=r.n;
+Object.entries(r.hits).forEach(([w,c])=>loveWords[w]=(loveWords[w]||0)+c);
+if(!joke){let h=countWords(norm,hatred);p.hatred+=h.n;T.hatred+=h.n;
+Object.entries(h.hits).forEach(([w,c])=>hateWords[w]=(hateWords[w]||0)+c)}
+Object.keys(lists).forEach(k=>{let c=countWords(norm,lists[k]).n;p[k]+=c;T[k]+=c});
+let hearts=(msg.match(/❤️|💖|😘|🥰|😍|💍/g)||[]).length;
+let angry=(msg.match(/😡|🤬|💔|😤|🙄/g)||[]).length;
+p.hearts+=hearts;T.hearts+=hearts;p.angry+=angry;T.angry+=angry;
+let laugh=(msg.match(/😂|🤣/g)||[]).length+(norm.match(/\b(haha+|lol)\b/g)||[]).length;
+p.laugh+=laugh;T.laugh+=laugh;
+if(msg.includes("?")){p.questions++;T.questions++}
+if(norm.includes("good morning"))T.morning++;
+if(norm.includes("good night"))T.night++;
+}
+let list=Object.values(people).filter(p=>p.msgs).sort((a,b)=>b.msgs-a.msgs).slice(0,2);
+if(!list.length){$("loading").style.display="none";$("form").style.display="block";
+return alert("No messages found. Add WhatsApp TXT/ZIP")}
+if(list.length==1)list.push({...list[0],name:"Other",msgs:0,romantic:0,hatred:0,hearts:0,angry:0,laugh:0,questions:0});
+
+let score={couple:0,friend:0,family:0,business:0,work:0,customer:0};
+if(list[0].romantic>=3&&list[1].romantic>=3)score.couple+=40;
+score.couple+=Math.min(T.jealous,10)*3+Math.min(T.morning+T.night,20);
+score.friend+=Math.min(T.laugh,30)+T.plans*3+T.support*2;
+score.family+=T.care*3+T.respect*2;
+score.business+=T.payment*2+T.agreement*3+T.delivery*2;
+score.work+=T.task*3+T.done*3;
+score.customer+=T.price*3+T.payment*2+T.delivery*2;
+let namesText=list.map(p=>p.name.toLowerCase()).join(" ");
+if(/mama|mum|mom|baba|dad/.test(namesText))score.family+=15;
+if(/shop|duka|store|salon/.test(namesText))score.customer+=15;
+if(/boss|manager|office/.test(namesText))score.work+=15;
+let labels={couple:"❤️ Couple",friend:"🤝 Friends",family:"👨‍👩‍👧 Family",
+business:"💼 Business",work:"🏢 Work",customer:"🛒 Customer & Seller"};
+let sorted=Object.entries(score).sort((a,b)=>b[1]-a[1]);
+let manual=$("manualType").value,saved=localStorage["type_"+list.map(p=>p.name).join(" • ")];
+let type=manual!="auto"?manual:(saved||sorted[0][0]);
+let relConf=manual!="auto"||saved?100:
+Math.round(Math.max(sorted[0][1],0)/Math.max(1,Object.values(score).reduce((a,b)=>a+Math.max(b,0),0))*100);
+let ui=UI[type];currentUI=ui;
+
+let reply=[[],[]],starts={},names=list.map(p=>p.name);
+for(let i=1;i<messages.length;i++){let a=messages[i-1],b=messages[i];
+if(!a.time||!b.time||isNaN(a.time)||isNaN(b.time))continue;
+let mins=(b.time-a.time)/60000;
+if(b.sender!=a.sender&&mins>=0&&mins<1440){let idx=names.indexOf(b.sender);if(idx>=0)reply[idx].push(mins)}
+if(mins>360)starts[b.sender]=(starts[b.sender]||0)+1}
+let conflicts=0,repaired=0;
+messages.forEach((m,i)=>{if(hatred.some(w=>m.norm.includes(" "+w+" "))){conflicts++;
+if(/sorry|pole|samahani|asante|haha/.test(messages.slice(i+1,i+11).map(x=>x.norm).join(" ")))repaired++}});
+let repairRate=conflicts?Math.round(repaired/conflicts*100):100;
+let half=Math.floor(messages.length/2);
+let hs=a=>{let g=0,b=0;a.forEach(m=>{
+if(/asante|sorry|pole|haha|done|imefika|love|nakupenda/.test(m.norm))g++;
+if(/hate|stupid|mjinga|delay|complaint|refund/.test(m.norm))b++});
+return g+b?Math.round(g/(g+b)*100):50};
+let trend=messages.length>20?hs(messages.slice(half))-hs(messages.slice(0,half)):0;
+let trendText=trend>=10?"📈 Improving +"+trend:trend<=-10?"📉 Worse "+trend:"➡️ Stable "+trend;
+
+let pos={couple:T.romantic*3+T.hearts*2+T.sorry*2+T.laugh,
+friend:T.laugh*2+T.support*3+T.plans*3+T.appreciation*2,
+family:T.care*3+T.respect*3+T.sorry*2,
+business:T.payment*3+T.delivery*3+T.agreement*3,
+work:T.done*3+T.task*2+T.agreement*2,
+customer:T.payment*2+T.delivery*3+T.appreciation*3}[type];
+let neg={couple:T.hatred*3+T.angry*2+T.jealous*3,
+friend:T.hatred*3+T.angry*2,family:T.hatred*3+T.angry*2,
+business:T.delay*3+T.complaint*4+T.hatred*2,
+work:T.delay*3+T.hatred*2+T.angry*2,
+customer:T.complaint*4+T.delay*3+T.angry*2}[type];
+let goodPct=pos+neg?Math.round(pos/(pos+neg)*100):50,badPct=100-goodPct;
+let pg=p=>({couple:p.romantic+p.hearts+p.sorry,friend:p.laugh+p.support+p.plans,
+family:p.care+p.respect+p.sorry,business:p.payment+p.delivery+p.agreement,
+work:p.done+p.task+p.agreement,customer:p.payment+p.delivery+p.appreciation}[type]);
+let pb=p=>({couple:p.hatred+p.jealous,friend:p.hatred,family:p.hatred,
+business:p.delay+p.complaint,work:p.delay+p.hatred,customer:p.complaint+p.delay}[type]);
+let reciprocity=pg(list[0])+pg(list[1])?
+Math.round(Math.min(pg(list[0]),pg(list[1]))/Math.max(pg(list[0]),pg(list[1]),1)*100):100;
+let diagnosis=badPct>=60?"Negative pattern is high":
+repairRate<30&&conflicts?"Repair after conflict is weak":
+trend<=-15?"Chat is getting worse":"Pattern mostly healthy";
+let statsByType={
+couple:[[T.romantic,"Romantic"],[T.hearts,"Hearts"],[T.jealous,"Jealousy"],[T.sorry,"Sorry"],[T.laugh,"Laughing"],[T.hatred,"Hatred"]],
+friend:[[T.laugh,"Laughing"],[T.plans,"Plans"],[T.support,"Support"],[T.appreciation,"Asante"],[total,"Messages"],[T.hatred,"Drama"]],
+family:[[T.care,"Care"],[T.respect,"Respect"],[T.sorry,"Sorry"],[T.laugh,"Laughing"],[total,"Messages"],[T.hatred,"Conflict"]],
+business:[[T.payment,"Payment"],[T.delivery,"Delivery"],[T.agreement,"Agreement"],[T.delay,"Delay"],[T.appreciation,"Asante"],[T.complaint,"Complaints"]],
+work:[[T.task,"Tasks"],[T.done,"Done"],[T.agreement,"Agreement"],[T.delay,"Delay"],[T.appreciation,"Asante"],[T.angry,"Stress"]],
+customer:[[T.price,"Price"],[T.payment,"Payment"],[T.delivery,"Delivery"],[T.appreciation,"Happy"],[T.delay,"Delay"],[T.complaint,"Complaints"]]};
+
+$("loading").style.display="none";$("result").style.display="block";$("result").scrollTop=0;
+$("headAvatar").textContent=ui.emoji;$("headNames").textContent=names.join(" • ");
+$("headSub").textContent=labels[type]+" • "+total+" messages";
+$("names").textContent=names.join(" • ");$("resultEmoji").textContent=ui.emoji;
+$("resultTitle").textContent=ui.title;
+$("loveLabel").textContent=ui.love;$("hateLabel").textContent=ui.hate;
+$("verdict").innerHTML=total<50?"<b>⚠️ Chat too short, weak evidence</b>":
+goodPct>=75?`<b>Strong ${ui.good} pattern ${ui.emoji}</b>`:
+badPct>=60?`<b>${ui.bad} pattern high ⚠️</b>`:`<b>Mixed ${ui.good} and ${ui.bad}</b>`;
+$("relationBox").innerHTML=
+`<b>${manual!="auto"?"👆 Manual":saved?"💾 Saved":"🤖 Auto Detect"}: ${labels[type]}</b><br>
+Confidence <b>${relConf}%</b><br>
+<small>${sorted.map(([k,v])=>labels[k]+" "+Math.round(v)).join(" • ")}</small><br>
+<small>Wrong? Tap correct:</small><br>`+
+Object.keys(labels).map(t=>`<button class="typeBtn" onclick="recalculateAs('${t}')">${labels[t]}</button>`).join("");
+$("finalResult").innerHTML=
+`<b>🏁 Final Result</b><br><b>${esc(names.join(" • "))}</b><br>
+<b>${labels[type]}</b> • Confidence <b>${relConf}%</b><br>
+${ui.good} <b>~${goodPct}%</b> vs ${ui.bad} <b>~${badPct}%</b><br>
+⚖️ Reciprocity <b>${reciprocity}%</b> • 🩹 Repair <b>${repairRate}%</b> • ${trendText}<br>
+🩺 <b>${diagnosis}</b><br><small>Based on ${total} messages</small>`;
+$("levelBox").textContent=`${ui.level} • Reciprocity ${reciprocity}% • Repair ${repairRate}% • ${trendText}`;
+$("quoteBox").textContent="“"+ui.quote+"”";
+$("accuracy").textContent=(parsed?Math.round(parsed/total*100):85)+"%";
+$("accuracyText").textContent=total+" messages • "+dates.size+" days";
+$("evidenceTable").innerHTML=`<table>
+<tr><th>Signal</th><th>${esc(list[0].name)}</th><th>${esc(list[1].name)}</th></tr>
+<tr><td>${ui.good}</td><td>${pg(list[0])}</td><td>${pg(list[1])}</td></tr>
+<tr><td>${ui.bad}</td><td>${pb(list[0])}</td><td>${pb(list[1])}</td></tr>
+<tr><td>⏱ Reply</td><td>${fmt(median(reply[0]))}</td><td>${fmt(median(reply[1]))}</td></tr>
+<tr><td>👋 Starts</td><td>${starts[list[0].name]||0}</td><td>${starts[list[1].name]||0}</td></tr>
+<tr><td>🩹 Repair</td><td colspan="2">${repairRate}%</td></tr>
+<tr><td>📈 Trend</td><td colspan="2">${trendText}</td></tr></table>`;
+let stats=[[total,"Messages"],[dates.size,"Days"],...statsByType[type]];
+$("statsGrid").innerHTML=stats.map(s=>`<div class="stat"><b>${s[0]}</b><small>${s[1]}</small></div>`).join("");
+$("badges").innerHTML=[total>=1000&&"💬 1000+",dates.size>=30&&"📅 30 Days",
+reciprocity>=70&&"⚖️ Balanced",trend>=10&&"📈 Improving"].filter(Boolean)
+.map(b=>`<span class="badge">${b}</span>`).join("")||"<span class=badge>🌱 Beginners</span>";
+$("loveBattle").style.width=goodPct+"%";
+$("battleText").innerHTML=`<b>${ui.good} ~${goodPct}%</b> vs <b>${ui.bad} ~${badPct}%</b>`;
+let maxG=Math.max(...list.map(pg),1),maxB=Math.max(...list.map(pb),1);
+$("people").innerHTML=list.map(p=>`<div class="person">
+<div class="personHead"><div class="avatar small">${esc(p.name[0]||"?")}</div>
+<b>${esc(p.name)}</b><small>${p.msgs} msgs</small></div>
+${ui.good}: <b>${pg(p)}</b><div class="meter"><div class="loveMeter" style="width:${pg(p)/maxG*100}%"></div></div>
+${ui.bad}: <b>${pb(p)}</b><div class="meter"><div class="hateMeter" style="width:${pb(p)/maxB*100}%"></div></div></div>`).join("");
+let lover=[...list].sort((a,b)=>pg(b)-pg(a))[0];
+$("flags").innerHTML=`🟢 Most positive: <b>${esc(lover.name)}</b><br>⚖️ Reciprocity: <b>${reciprocity}%</b>`;
+let bestDay=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][weekdays.indexOf(Math.max(...weekdays))];
+$("habits").innerHTML=`🕐 Most active: <b>${bestDay} ${hours.indexOf(Math.max(...hours))}:00</b>`;
+$("chatPreview").innerHTML=messages.slice(-8).map(m=>
+`<div class="bubbleRow ${m.sender==list[0].name?"me":""}"><div class="bubble">
+<b>${esc(m.sender)}</b><br>${esc(m.msg.slice(0,160))}</div></div>`).join("");
+let chips=(o,h)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,8)
+.map(([w,c])=>`<span class="chip ${h?"hate":""}">${esc(w)} × ${c}</span>`).join("")||"None";
+$("topLove").innerHTML=chips(loveWords);$("topHate").innerHTML=chips(hateWords,1);
+$("topEmoji").innerHTML=chips(emojiCounts);$("topWords").innerHTML=chips(wordCounts);
+$("advice").innerHTML=`<b>🩺 Solution</b><br>${diagnosis}.<br>Appreciate specifically, repair same day, avoid silent days.`;
+$("extra").innerHTML=`❓ ${T.questions} questions • 🔤 ${T.words} words • 🖼 ${T.media} media<br>
+First: “${esc((first||"").slice(0,120))}”<br>Last: “${esc((last||"").slice(0,120))}”`;
+
+shareText=`🏁 FINAL RESULT\n${names.join(" • ")}\n${labels[type]} ${relConf}%\n${ui.good} ~${goodPct}% | ${ui.bad} ~${badPct}%\nReciprocity ${reciprocity}% • Repair ${repairRate}%\n${diagnosis}\nMade by Roy`;
+posterData={names:names.join(" • "),title:ui.title,loveLabel:ui.love,hateLabel:ui.hate,
+good:ui.good,bad:ui.bad,relation:labels[type]+" "+relConf+"%",emoji:ui.emoji,
+love:goodPct,hate:badPct,diagnosis,lover:lover.name,stats:statsByType[type]};
+if(shareText!=lastKey){lastKey=shareText;let h=[];
+try{h=JSON.parse(localStorage.history||"[]")}catch(e){}
+h.unshift({names:posterData.names,relation:labels[type],love:goodPct,hate:badPct});
+localStorage.history=JSON.stringify(h.slice(0,10));renderHistory()}
+setTheme(+localStorage.theme||0);animate("lovePercent",goodPct);animate("hatePercent",badPct);
+playSound(type);notify(ui.emoji+" Final Result",labels[type]+": "+ui.good+" ~"+goodPct+"%");
+if(goodPct>badPct)fall();
+}
+function animate(id,t){let c=0,x=setInterval(()=>{c+=Math.ceil(t/35)||1;
+if(c>=t){c=t;clearInterval(x)}$(id).textContent="~"+c+"%"},45)}
+function fall(){for(let i=0;i<40;i++){let h=document.createElement("div");
+h.className="fall";h.textContent=currentUI.fall[i%currentUI.fall.length];
+h.style.left=Math.random()*100+"vw";h.style.fontSize=20+Math.random()*26+"px";
+h.style.animationDuration=2.5+Math.random()*3+"s";
+document.body.appendChild(h);setTimeout(()=>h.remove(),6000)}}
+function again(){$("result").style.display="none";$("loading").style.display="none";
+$("form").style.display="block";$("form").scrollTop=0;chatText="";
+$("fileName").textContent="No file selected"}
+updateSoundBtn();renderHistory();
+$("onlineStatus").textContent=navigator.onLine?"online":"offline";
+</script></body></html>
